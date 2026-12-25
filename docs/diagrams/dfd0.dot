@@ -1,0 +1,8 @@
+digraph G { rankdir=LR; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];
+ label="Figure 2 - Data Flow Diagram, Level 0 (context diagram)"; labelloc=t; fontsize=14; fontname="Helvetica-Bold";
+ net [label="Network /\nTraffic Source", shape=box];
+ adm [label="Security Analyst\n(Administrator)", shape=box];
+ os  [label="Operating System\nFirewall", shape=box];
+ p0  [label="0\nAPEX Protocol\nIntrusion Prevention\nSystem", shape=circle, style=filled, fillcolor="#eef6ff", width=1.9];
+ net->p0 [label="network packets"]; p0->adm [label="alerts, risk scores,\nattack history, dashboard"]; adm->p0 [label="simulate attack,\nwhitelist, release host,\nconfirm / reject OS block"]; p0->os [label="block / unblock rule\n(only after confirmation)"];
+}

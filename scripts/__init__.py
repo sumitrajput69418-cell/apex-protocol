@@ -1,0 +1,3 @@
+"""
+Attack simulation suite package.
+"""

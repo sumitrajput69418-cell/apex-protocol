@@ -1,0 +1,10 @@
+digraph G { rankdir=TB; node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef6ff"]; edge [fontname="Helvetica", fontsize=9];
+ label="Figure 7 - Real-firewall safety flow (optional mode, OFF by default)"; labelloc=t; fontsize=14; fontname="Helvetica-Bold";
+ a [label="Attack detected, risk >= 70"]; b [label="Application quarantine (always, with TTL)", fillcolor="#f0fff4"];
+ c [label="Real firewall enabled?\n(APEX_REAL_FIREWALL=1)", shape=diamond, fillcolor="#fffbea"]; d [label="Done: application-level only", fillcolor="#f0fff4"];
+ e [label="Safety checks\nwhitelist / own IP / gateway / loopback / private\nroutable or lab network, root, tool, live traffic, rule cap", shape=diamond, fillcolor="#fffbea"];
+ f [label="REFUSED - reason logged\nquarantine stays", fillcolor="#fed7d7"]; g [label="PENDING request with exact command\n(expires in 120 s)"];
+ h [label="Operator types the IP to confirm", shape=diamond, fillcolor="#fffbea"]; i [label="Re-run safety checks, then run command\n(or only display it in dry-run)", fillcolor="#fed7d7"]; j [label="REJECTED / expired - nothing executed", fillcolor="#f0fff4"];
+ k [label="Rule removed on TTL expiry, release, flush, shutdown", fillcolor="#f0fff4"];
+ a->b->c; c->d [label="no"]; c->e [label="yes"]; e->f [label="fail"]; e->g [label="pass"]; g->h; h->i [label="confirm"]; h->j [label="reject / timeout"]; i->k;
+}

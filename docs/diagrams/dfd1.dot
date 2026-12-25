@@ -1,0 +1,19 @@
+digraph G { rankdir=TB; nodesep=0.5; ranksep=0.6; node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=8];
+ label="Figure 3 - Data Flow Diagram, Level 1"; labelloc=t; fontsize=14; fontname="Helvetica-Bold";
+ net [label="Network /\nTraffic Source", shape=box]; adm [label="Security Analyst", shape=box]; os [label="OS Firewall", shape=box];
+ p1 [label="1.0\nCapture\npackets", shape=circle, style=filled, fillcolor="#eef6ff"];
+ p2 [label="2.0\nExtract\nfeatures", shape=circle, style=filled, fillcolor="#eef6ff"];
+ p3 [label="3.0\nStatistical\ndetection", shape=circle, style=filled, fillcolor="#eef6ff"];
+ p4 [label="4.0\nML anomaly\ndetection", shape=circle, style=filled, fillcolor="#eef6ff"];
+ p5 [label="5.0\nFuse, score\n& classify", shape=circle, style=filled, fillcolor="#eef6ff"];
+ p6 [label="6.0\nRespond\n(quarantine /\nfirewall)", shape=circle, style=filled, fillcolor="#eef6ff"];
+ p7 [label="7.0\nStore &\npublish", shape=circle, style=filled, fillcolor="#eef6ff"];
+ d1 [label="D1  security_events", shape=box, style="filled", fillcolor="#f0fff4", peripheries=1];
+ d2 [label="D2  firewall_actions", shape=box, style="filled", fillcolor="#f0fff4"];
+ d3 [label="D3  whitelist", shape=box, style="filled", fillcolor="#f0fff4"];
+ d4 [label="D4  traffic_snapshots", shape=box, style="filled", fillcolor="#f0fff4"];
+ net->p1 [label="packets"]; p1->p2 [label="packet window"]; p2->p3 [label="pps, SYN ratio,\nport entropy"]; p2->p4 [label="9-feature vector"];
+ p3->p5 [label="stat score"]; p4->p5 [label="ML score"]; p5->p6 [label="risk, type,\nconfidence, reason"]; d3->p6 [label="trusted hosts"];
+ p6->d2 [label="action log"]; p6->p7 [label="action taken"]; p5->p7 [label="threat analysis"]; p7->d1 [label="event"]; p7->d4 [label="snapshot"]; d1->p7 [label="history"];
+ p7->adm [label="WebSocket frames,\nREST responses"]; adm->p6 [label="manual ban/unban,\nconfirm OS block"]; adm->d3 [label="whitelist edits"]; p6->os [label="rule (confirmed)"];
+}

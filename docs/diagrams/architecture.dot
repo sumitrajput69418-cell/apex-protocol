@@ -1,0 +1,17 @@
+digraph G { rankdir=TB; node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#eef6ff", color="#2b6cb0"]; edge [fontname="Helvetica", fontsize=9];
+ label="Figure 1 - APEX Protocol system architecture"; labelloc=t; fontsize=14; fontname="Helvetica-Bold";
+ net [label="Network traffic\n(live packets or labelled\nsimulated traffic)", fillcolor="#fff7e6", color="#b7791f"];
+ cap [label="Packet capture\nScapy / synthetic generator\n(engine/sniffer.py)"];
+ fe  [label="Feature extraction\n9 numbers per 200 ms window\n(engine/features.py)"];
+ st  [label="Statistical engine\nZ-score  |  SYN ratio  |  Port entropy\n(engine/anomaly.py, threat.py)", fillcolor="#e6fffa", color="#2c7a7b"];
+ ml  [label="ML engine\nIsolation Forest anomaly score\n(engine/ml.py)", fillcolor="#faf5ff", color="#6b46c1"];
+ fu  [label="Threat fusion\nrisk = 100*(1-(1-.85*S)*(1-.65*M))\n(engine/threat.py)"];
+ cl  [label="Threat classifier (decision tree)\nattack type | confidence | reason | action"];
+ al  [label="ALERT\n(risk >= 40)", fillcolor="#fffaf0", color="#dd6b20"];
+ rs  [label="RESPONSE\n(risk >= 70, attributable source)", fillcolor="#fff5f5", color="#c53030"];
+ fw  [label="Quarantine (application)\n+ optional OS firewall\nmanual confirmation required\n(engine/firewall.py)", fillcolor="#fff5f5", color="#c53030"];
+ db  [label="SQLite database + event log\n(engine/database.py)", shape=cylinder, fillcolor="#f0fff4", color="#2f855a"];
+ ws  [label="REST API + WebSocket\n(backend/main.py)"];
+ ui  [label="Security dashboard\n(Next.js)", fillcolor="#f0fff4", color="#2f855a"];
+ net->cap->fe; fe->st; fe->ml; st->fu; ml->fu; fu->cl; cl->al; cl->rs; rs->fw; al->db; fw->db; db->ws; ws->ui;
+}

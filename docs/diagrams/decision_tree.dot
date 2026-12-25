@@ -1,0 +1,11 @@
+digraph G { rankdir=TB; node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];
+ label="Figure 6 - Threat classification decision tree"; labelloc=t; fontsize=14; fontname="Helvetica-Bold";
+ q1 [label="Top source sent >= 15 packets AND\n>= 15 distinct dest. ports AND\nport entropy >= 3.5 bits?", shape=diamond, style=filled, fillcolor="#fffbea"];
+ q2 [label="Top source sent >= 20 packets AND\npure-SYN ratio >= 70%?", shape=diamond, style=filled, fillcolor="#fffbea"];
+ q3 [label="Z-score >= 3.0 AND\nrate >= 50 packets/s?", shape=diamond, style=filled, fillcolor="#fffbea"];
+ q4 [label="ML anomaly score >= 0.5?", shape=diamond, style=filled, fillcolor="#fffbea"];
+ a1 [label="PORT_SCAN", shape=box, style="rounded,filled", fillcolor="#fed7d7"]; a2 [label="SYN_FLOOD", shape=box, style="rounded,filled", fillcolor="#fed7d7"];
+ a3 [label="VOLUMETRIC_DOS", shape=box, style="rounded,filled", fillcolor="#fed7d7"]; a4 [label="ANOMALOUS_BEHAVIOUR", shape=box, style="rounded,filled", fillcolor="#feebc8"]; a5 [label="NORMAL", shape=box, style="rounded,filled", fillcolor="#c6f6d5"];
+ q1->a1 [label="yes"]; q1->q2 [label="no"]; q2->a2 [label="yes"]; q2->q3 [label="no"]; q3->a3 [label="yes"]; q3->q4 [label="no"]; q4->a4 [label="yes"]; q4->a5 [label="no"];
+ r [label="Then: risk 0-100 (fusion)\n< 40 monitor  |  40-69 alert\n>= 70 + single dominant source -> quarantine\nwhitelisted source -> alert only", shape=note]; a1->r [style=dotted, arrowhead=none];
+}

@@ -1,0 +1,12 @@
+digraph G { rankdir=TB; node [shape=box, style="rounded,filled", fillcolor="#eef6ff", color="#2b6cb0", fontname="Helvetica", fontsize=10]; edge [arrowhead=normal];
+ label="Figure 5 - Structure chart (module hierarchy)"; labelloc=t; fontsize=14; fontname="Helvetica-Bold";
+ main [label="backend/main.py\nREST + WebSocket API", fillcolor="#fff7e6"];
+ rt [label="backend/runtime.py\nApexRuntime.process_features()", fillcolor="#fff7e6"];
+ sn [label="engine/sniffer.py\nPacketIngestionEngine"]; ft [label="engine/features.py\nextract_features()"]; sim [label="engine/traffic_sim.py\nnormal / attack generators"];
+ an [label="engine/anomaly.py\nStatisticalAnomalyEngine"]; ml [label="engine/ml.py\nMLAnomalyEngine", fillcolor="#faf5ff"]; th [label="engine/threat.py\nThreatFusionEngine"];
+ fw [label="engine/firewall.py\nAutonomousFirewallSupervisor", fillcolor="#fff5f5"]; db [label="engine/database.py\nEventDatabase", fillcolor="#f0fff4"];
+ main->rt; rt->sn; rt->an; rt->ml; rt->th; rt->fw; rt->db; sn->ft; sn->sim;
+ th->an [style=invis];
+ fw1 [label="is_whitelisted()\nblock_ip() / unblock_ip()\npreflight_os_block()\nconfirm_os_block()", shape=note, fillcolor="white", color="gray"]; fw->fw1 [arrowhead=none, style=dotted];
+ th1 [label="classify()\n_subscores()\nanalyze()", shape=note, fillcolor="white", color="gray"]; th->th1 [arrowhead=none, style=dotted];
+}

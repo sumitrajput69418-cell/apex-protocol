@@ -1,0 +1,31 @@
+# Debugging Log
+
+Every entry below was **reproduced or measured**, not assumed. "Evidence" says how it was verified; "Regression test" names the automated test that now guards the fix.
+
+| # | Problem found | Evidence | Fix | Regression test |
+|--|------------|----------|----------|-----|
+| 1 | **Innocent hosts would be banned during normal traffic.** The original rule `z > 3 and pps > 50` blocks whichever source happens to be the top talker. Normal traffic jitter exceeds 3σ about 0.6 % of the time. | Replayed the original rule on 100 simulated minutes (30,000 ticks) of *normal-only* traffic: **140 bans of innocent public hosts** (128 distinct IPs). | Alerts need a minimum risk score; quarantine needs a *dominant* source (≥ 50 % of packets, ≥ 15 packets) and a stronger Z ramp (starts at 3.5σ; max Z seen in normal traffic = 3.39). | TC01, TC02 (0 alerts in 30 + 3×10 simulated minutes) |
+| 2 | **Port scans were not classified as scans.** A scan is made of SYN packets and has a high packet rate, so the original chain (spike → SYN flood → entropy) reports the first rule that matches. | Code inspection of `backend/main.py` (spike rule is first). Mutation test: moving the SYN rule before the scan rule makes TC06/TC18 fail. | Decision tree tests *distinct destination ports* first, then SYN ratio, then volume. | TC06, TC18 |
+| 3 | **ML false positives from empty windows.** Windows with < 2 packets have no inter-arrival time; the placeholder (200 ms) looked like an extreme outlier and inflated the model's calibration threshold. Symptom: ML flagged 1.4 % of normal windows, and attack scores became erratic when more training data was used. | Measured on 5,000–6,000 normal windows before/after. | ML ignores windows with < 3 packets (for training and scoring). False-positive rate fell **1.4 % → ≈ 0.1 %**. | TC12 |
+| 4 | **Baseline poisoning in the Z-score engine.** Attack samples entered the rolling baseline, inflating σ, so later attacks looked less unusual. | `scripts/evaluate_model.py`: rule-engine recall on volumetric bursts was **37 %**; after the fix **100 %**. | Each sample is scored against the history *before* it is added, and stored with at most ±4σ influence. | TC19 + evaluation script |
+| 5 | **Real-firewall rules could never be removed.** The add command used `-m comment --comment <id>`, the delete command did not. `iptables -D` needs the identical rule specification, so the rule stayed forever. | Code inspection (`engine/firewall.py` lines 195 vs 222). Mutation test: restoring the old delete command makes TC28 fail. | Add and remove commands are built from one shared specification. | TC28 |
+| 6 | **Firewall errors were hidden.** `subprocess.run(..., check=False, stdout=DEVNULL, stderr=DEVNULL)` – a failed command was reported as a successful block. | Code inspection. | Return code and error text are checked and stored (`os_status = FAILED`, with message). | TC34 |
+| 7 | **Safety claim not implemented.** The firewall docstring promised the default gateway is whitelisted; no code did that. | Searched the original source: the word appears only in the docstring. | Own addresses and the default gateway (Linux routing table) are detected and protected. | TC31 |
+| 8 | **SYN-ACK counted as SYN.** `"S" in flags` is also true for `"SA"` (server replies), so ordinary downloads inflate the SYN ratio on live capture. | Code inspection (`sniffer.py`); mutation test makes TC20 fail. | A packet counts as SYN only if SYN is set and ACK is not. | TC20 |
+| 9 | **Quarantine was re-issued on every tick** while an attack continued, resetting the TTL and inflating the ban counter. | Code inspection (`block_ip` overwrites `self.bans[ip]` unconditionally; called every tick). | Already-quarantined hosts keep their original expiry; repeated alerts for the same source/type are suppressed for 10 s. | TC11, TC23 |
+| 10 | **Dashboard packet filter could never match.** Backend labels packets `ALLOWED`, frontend filtered on `ALLOW`. | Code inspection of both sides. | Frontend now treats everything that is not `DROPPED` as allowed; types corrected. | – (UI) |
+| 11 | **CORS allowed every origin (`"*"`).** With the new confirmation endpoints, any web page the operator visits could read a pending-request token and confirm a block. | Code inspection. Test confirms foreign origins receive no CORS header. | Only `localhost:3000` / `127.0.0.1:3000` (configurable). | TC50 |
+| 12 | **Stale alert replay on WebSocket connect** (found while writing the new dashboard tests): the first frame sent to a new client repeated the previous tick's `new_events`. | Test TC44/TC45/TC46 failed on first run. | Connect snapshot is sent with `new_events: []`. | TC44–TC46 |
+| 13 | Test-data mistake (not a product bug): first firewall tests used documentation addresses (`198.51.100.x`) as "real" targets; the new safety check correctly refused them. | 6 failing tests on first run. | Tests use routable example addresses; TEST-NET refusal is itself tested (TC30). | TC30 |
+
+## Verification of the tests themselves
+
+A passing suite proves little unless it can fail. Six deliberate faults were injected into the code and each was caught by at least one test: volume threshold lowered (TC01 fails), SYN-flood rule placed before port-scan rule (TC06, TC18), `-D` without comment (TC28), SYN-ACK counted as SYN (TC20), whitelist check disabled (TC21), OS rule applied without confirmation (TC27).
+
+## Known limitations (be upfront about these in the viva)
+
+* Detection quality figures come from **simulated** traffic. Real networks have different baselines; the system learns its own baseline, but results will differ.
+* The ML model only knows "unusual versus the learned baseline". In the evaluation it detects about half of low-rate exfiltration windows and cannot *name* that attack (reported as `ANOMALOUS_BEHAVIOUR`).
+* If an attack is already running while the baseline is first being learned, it can be learned as normal. Start the system on clean traffic.
+* The real-firewall mode was unit-tested with a mocked command runner and never executed against a live `iptables`/`netsh` in this environment; test it in a VM first (see User Manual §6).
+* Capturing live packets needs administrator rights and Npcap (Windows) / libpcap (Linux).

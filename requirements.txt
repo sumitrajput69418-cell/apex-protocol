@@ -5,3 +5,5 @@ scapy>=2.5
 numpy>=1.26
 scikit-learn>=1.4
 pydantic>=2.5
+streamlit>=1.40
+streamlit-autorefresh>=1.0
